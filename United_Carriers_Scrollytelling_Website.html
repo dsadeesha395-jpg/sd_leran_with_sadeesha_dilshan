@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNITED CARRIERS — Global Freight & Scrollytelling Logistics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --font-display: 'Oswald', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            background-color: #f4f5f7;
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            color: #111827;
+            scroll-behavior: auto;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0284c7;
+            border-radius: 3px;
+        }
+        .font-display {
+            font-family: var(--font-display);
+            letter-spacing: -0.02em;
+        }
+        .font-mono-tech {
+            font-family: var(--font-mono);
+        }
+        /* Smooth hardware acceleration for overlays */
+        .gpu-layer {
+            will-change: transform, opacity;
+            transform: translateZ(0);
+        }
+        .service-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease;
+        }
+        .service-card:hover {
+            border-color: rgba(56, 189, 248, 0.6);
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-4px);
+        }
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-dot::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            border: 2px solid #38bdf8;
+            animation: pulse-ring 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Virtual Scroll Track (950vh for rich, unhurried scrollytelling) -->
+    <div id="scroll-track" class="relative w-full" style="height: 950vh;"></div>
+
+    <!-- Fixed Interactive Viewport -->
+    <div class="fixed inset-0 w-full h-screen overflow-hidden pointer-events-none">
+        
+        <!-- Primary 60fps Scrollytelling Canvas -->
+        <canvas id="scene-canvas" class="w-full h-full block"></canvas>
+
+        <!-- ================= TOP NAVIGATION & TELEMETRY HUD ================= -->
+        <header class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 sm:px-8 py-4 pointer-events-auto">
+            <!-- Brand & Menu -->
+            <div class="flex items-center gap-3">
+                <button id="menu-toggle-btn" title="Quick Scene Jump" class="w-10 h-10 rounded-xl bg-white/90 hover:bg-white shadow-sm border border-slate-200/80 flex flex-col items-center justify-center gap-1.5 transition">
+                    <span class="w-4 h-0.5 bg-slate-900 rounded-full"></span>
+                    <span class="w-4 h-0.5 bg-slate-900 rounded-full"></span>
+                </button>
+                <div class="px-3.5 py-2 rounded-xl bg-white/90 backdrop-blur-md shadow-sm border border-slate-200/80 flex items-center gap-2.5">
+                    <span class="relative flex h-2.5 w-2.5 pulse-dot">
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-500"></span>
+                    </span>
+                    <span class="font-display font-bold tracking-wider text-sm text-slate-900">UNITED CARRIERS</span>
+                    <span class="hidden sm:inline-block text-[10px] font-mono-tech uppercase px-1.5 py-0.5 bg-slate-900 text-white rounded">AUS / GLOBAL</span>
+                </div>
+            </div>
+
+            <!-- Stage Jump Pills (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-1 p-1 rounded-2xl bg-slate-900/80 backdrop-blur-md border border-white/10 text-xs text-slate-300">
+                <button data-jump="0.0" class="stage-btn px-3 py-1.5 rounded-xl font-medium transition hover:text-white bg-sky-500 text-white">01. Yard Load</button>
+                <button data-jump="0.30" class="stage-btn px-3 py-1.5 rounded-xl font-medium transition hover:text-white">02. Our Services</button>
+                <button data-jump="0.58" class="stage-btn px-3 py-1.5 rounded-xl font-medium transition hover:text-white">03. Highway Tracking</button>
+                <button data-jump="0.84" class="stage-btn px-3 py-1.5 rounded-xl font-medium transition hover:text-white">04. Ocean Freight</button>
+            </nav>
+
+            <!-- Right Controls: Telemetry & Auto-Pilot -->
+            <div class="flex items-center gap-2.5">
+                <div class="hidden sm:flex items-center gap-3 px-3.5 py-2 rounded-xl hud-pill text-white text-xs font-mono-tech">
+                    <div>
+                        <span class="text-slate-400">CNTR:</span>
+                        <span class="text-sky-400 font-semibold">UCRU-849201</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div id="hud-phase-label" class="text-emerald-400">TERMINAL LIFT</div>
+                </div>
+
+                <button id="autopilot-btn" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-medium text-xs flex items-center gap-2 shadow-lg shadow-sky-500/25 transition cursor-pointer">
+                    <svg id="play-icon" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span id="autopilot-text">Auto-Scroll</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ================= SCENE 1 OVERLAY: YARD CRANE HERO (0% - 18%) ================= -->
+        <div id="overlay-hero" class="gpu-layer absolute inset-0 pointer-events-none flex flex-col justify-between p-6 sm:p-12">
+            <div class="mt-14 max-w-md">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/5 border border-slate-900/10 text-[11px] font-mono-tech uppercase tracking-widest text-slate-700 mb-3">
+                    <span>INTERMODAL CONTAINER JOURNEY</span>
+                </div>
+                <h1 class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight text-slate-900 leading-[1.02]">
+                    PRECISION HANDLING.<br>
+                    <span class="text-sky-600">FROM YARD TO PORT.</span>
+                </h1>
+                <p class="mt-2.5 text-xs sm:text-sm text-slate-600 max-w-sm leading-relaxed">
+                    Scroll down or engage Auto-Scroll to follow container <span class="font-mono-tech font-semibold text-slate-800">#UCRU-849201</span> from reach-stacker lift to international ocean vessel.
+                </p>
+            </div>
+
+            <!-- Scroll Prompt Indicator -->
+            <div id="scroll-prompt" class="self-center mb-4 flex flex-col items-center gap-2 text-slate-600">
+                <span class="text-[11px] font-mono-tech uppercase tracking-widest">Scroll to Move Freight</span>
+                <div class="w-6 h-10 rounded-full border-2 border-slate-400 flex justify-center p-1">
+                    <div class="w-1.5 h-2.5 bg-slate-800 rounded-full animate-bounce"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SCENE 2 OVERLAY: DARK SERVICES SPLIT (20% - 45%) ================= -->
+        <div id="overlay-services" class="gpu-layer absolute left-0 right-0 bottom-0 h-[57%] pointer-events-none flex flex-col justify-between px-6 sm:px-14 py-6 sm:py-10 text-white opacity-0">
+            <!-- Top Row: Headline + Description -->
+            <div id="services-header" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end border-b border-white/10 pb-6">
+                <div class="lg:col-span-7">
+                    <div class="text-xs font-mono-tech uppercase tracking-widest text-sky-400 mb-1.5">// INTEGRATED SUPPLY CHAIN</div>
+                    <h2 class="font-display text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.95]">
+                        EVERYTHING YOUR<br>FREIGHT NEEDS.<br>
+                        <span class="text-slate-400">UNDER ONE GROUP.</span>
+                    </h2>
+                </div>
+                <div class="lg:col-span-5 text-xs sm:text-sm text-slate-300 space-y-2.5 max-w-md leading-relaxed">
+                    <p>
+                        From port to door, from customs clearance to final delivery, United Carriers keeps every leg of your freight journey connected.
+                    </p>
+                    <p class="text-slate-400">
+                        Our integrated network means fewer hand-offs, fewer delays, one point of contact, and total visibility across Australia and beyond.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Bottom Row: Horizontally Scrolling Service Cards -->
+            <div class="relative overflow-hidden my-auto py-2 pointer-events-auto">
+                <div id="services-cards-track" class="flex gap-5 sm:gap-7 w-max">
+                    
+                    <!-- Card 01 -->
+                    <div class="service-card w-[280px] sm:w-[340px] p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-mono-tech text-slate-400 mb-3">
+                                <span>SERVICE // 01</span>
+                                <span class="text-sky-400">PORT & BORDER</span>
+                            </div>
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-white mb-2">
+                                CUSTOMS CLEARANCE <span class="text-white/30">01</span>
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Seamless quarantine management, tariff classification, and priority bio-security clearance before vessel berthing.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-tech text-sky-400">
+                            <span>DIRECT DAFF / ABF LINK</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 02 -->
+                    <div class="service-card w-[280px] sm:w-[340px] p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-mono-tech text-slate-400 mb-3">
+                                <span>SERVICE // 02</span>
+                                <span class="text-sky-400">STORAGE & FULFILLMENT</span>
+                            </div>
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-white mb-2">
+                                WAREHOUSING AND 3PL <span class="text-white/30">02</span>
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Scalable bonded storage, container unpack/de-vanning, palletising, and RF-scanned inventory distribution.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-tech text-sky-400">
+                            <span>TIER-1 WMS INTEGRATED</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 03 -->
+                    <div class="service-card w-[280px] sm:w-[340px] p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-mono-tech text-slate-400 mb-3">
+                                <span>SERVICE // 03</span>
+                                <span class="text-sky-400">HEAVY HAULAGE</span>
+                            </div>
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-white mb-2">
+                                PROJECT CARGO <span class="text-white/30">03</span>
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                End-to-end engineering, pilot escorts, and specialized low-loader fleet for out-of-gauge and high-value industrial movements.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-tech text-sky-400">
+                            <span>OVER-DIMENSIONAL CERTIFIED</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 04 -->
+                    <div class="service-card w-[280px] sm:w-[340px] p-5 sm:p-6 rounded-2xl flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-mono-tech text-slate-400 mb-3">
+                                <span>SERVICE // 04</span>
+                                <span class="text-sky-400">LINEHAUL FLEET</span>
+                            </div>
+                            <h3 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-white mb-2">
+                                DOMESTIC & INTERSTATE <span class="text-white/30">04</span>
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Company-owned prime movers, sideloaders, and B-doubles connecting metropolitan ports with regional corridors daily.
+                            </p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono-tech text-sky-400">
+                            <span>GPS SATELLITE TRACKED</span>
+                            <span>→</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SCENE 3 OVERLAY: HIGHWAY MILESTONES (50% - 71%) ================= -->
+        <div id="overlay-highway" class="gpu-layer absolute inset-0 pointer-events-none px-6 sm:px-16 py-20 flex flex-col justify-between opacity-0">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start my-auto">
+                <!-- Left Column near Highway -->
+                <div class="md:col-span-5 space-y-6">
+                    <div>
+                        <span class="text-xs font-mono-tech uppercase tracking-widest text-slate-500">02 // WHY CHOOSE US</span>
+                        <h2 class="mt-2 font-display text-4xl sm:text-6xl font-bold uppercase tracking-tight text-slate-900 leading-[0.95]">
+                            RELIABILITY<br>AT EVERY<br>MILESTONE
+                        </h2>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-sm leading-relaxed pt-4 border-t border-slate-300">
+                        With modern vehicles under one roof and one integrated operations team, we eliminate bottlenecks so your cargo arrives safely, on schedule, and without surprises.
+                    </p>
+                </div>
+
+                <!-- Center Spacer for Vertical Highway -->
+                <div class="hidden md:block md:col-span-2"></div>
+
+                <!-- Right Column Milestone Features -->
+                <div class="md:col-span-5 space-y-8 md:pl-8">
+                    <!-- Feature 1 -->
+                    <div id="hw-feat-1" class="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/90 shadow-sm max-w-sm">
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                            </svg>
+                        </div>
+                        <h3 class="font-display text-lg font-bold uppercase text-slate-900">REAL-TIME FREIGHT TRACKING</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            Live GPS telemetry at every stage of transit—know where your container is down to the minute.
+                        </p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div id="hw-feat-2" class="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/90 shadow-sm max-w-sm">
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-3">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418"/>
+                            </svg>
+                        </div>
+                        <h3 class="font-display text-lg font-bold uppercase text-slate-900">24/7 SUPPORT & GLOBAL NETWORK</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            Direct access to dedicated Australian account managers backed by global ocean & air freight alliances.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SCENE 4 OVERLAY: OCEAN CONTAINER SHIP (74% - 100%) ================= -->
+        <div id="overlay-ocean" class="gpu-layer absolute inset-0 pointer-events-none flex flex-col justify-between items-center text-center px-6 py-20 text-white opacity-0">
+            <div id="ocean-headline" class="mt-4 max-w-2xl">
+                <span class="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-mono-tech uppercase tracking-widest text-sky-200">
+                    GLOBAL MARITIME & PORT LOGISTICS
+                </span>
+                <h2 class="mt-4 font-display text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-tight leading-[0.95] drop-shadow-lg">
+                    A PARTNER THAT WORKS<br>AS HARD AS YOU DO.
+                </h2>
+            </div>
+
+            <div class="w-full max-w-5xl grid grid-cols-1 sm:grid-cols-2 gap-6 items-end pb-4">
+                <div class="p-5 rounded-2xl bg-slate-950/55 backdrop-blur-md border border-white/15 text-left">
+                    <div class="text-sky-400 text-xs font-mono-tech mb-1">01 // ACCOUNTABILITY</div>
+                    <h4 class="font-display text-xl font-bold uppercase tracking-wide">ONE POINT OF CONTACT</h4>
+                    <p class="text-xs text-slate-300 mt-1">Single-window coordination across wharf cartage, customs brokerage, and international sea freight.</p>
+                </div>
+                <div class="p-5 rounded-2xl bg-slate-950/55 backdrop-blur-md border border-white/15 text-left sm:text-right">
+                    <div class="text-sky-400 text-xs font-mono-tech mb-1">02 // TRANSPARENCY</div>
+                    <h4 class="font-display text-xl font-bold uppercase tracking-wide">FULL SUPPLY CHAIN VISIBILITY</h4>
+                    <p class="text-xs text-slate-300 mt-1">Automated milestone alerts from container lift-on to final consignee proof-of-delivery.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= BOTTOM PROGRESS & TELEMETRY BAR ================= -->
+        <div class="fixed bottom-0 left-0 right-0 z-50 px-6 py-3 flex items-center justify-between pointer-events-auto">
+            <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl hud-pill text-white text-[11px] font-mono-tech">
+                <span>PROGRESS</span>
+                <div class="w-28 sm:w-44 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div id="progress-bar-fill" class="h-full bg-sky-400 w-0"></div>
+                </div>
+                <span id="progress-pct" class="w-9 text-right text-sky-300">0%</span>
+            </div>
+
+            <button id="restart-btn" class="px-3 py-1.5 rounded-xl hud-pill text-slate-200 hover:text-white text-[11px] font-mono-tech transition opacity-0 pointer-events-none">
+                ↑ RETURN TO TERMINAL
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            const canvas = document.getElementById('scene-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // DOM Overlays
+            const overlayHero = document.getElementById('overlay-hero');
+            const scrollPrompt = document.getElementById('scroll-prompt');
+            const overlayServices = document.getElementById('overlay-services');
+            const servicesCardsTrack = document.getElementById('services-cards-track');
+            const overlayHighway = document.getElementById('overlay-highway');
+            const overlayOcean = document.getElementById('overlay-ocean');
+            const progressBarFill = document.getElementById('progress-bar-fill');
+            const progressPct = document.getElementById('progress-pct');
+            const hudPhaseLabel = document.getElementById('hud-phase-label');
+            const restartBtn = document.getElementById('restart-btn');
+            const stageBtns = document.querySelectorAll('.stage-btn');
+            const autopilotBtn = document.getElementById('autopilot-btn');
+            const autopilotText = document.getElementById('autopilot-text');
+
+            // Viewport & DPR
+            let vw = window.innerWidth;
+            let vh = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function resizeCanvas() {
+                vw = window.innerWidth;
+                vh = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = vw * dpr;
+                canvas.height = vh * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Math Helpers
+            const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+            const lerp = (a, b, t) => a + (b - a) * t;
+            const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+            const smoothstep = (a, b, v) => {
+                const t = invLerp(a, b, v);
+                return t * t * (3 - 2 * t);
+            };
+            const easeInOutCubic = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+            // Rounded Rectangle Helper
+            function roundRect(ctx, x, y, w, h, r) {
+                const radius = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.arcTo(x + w, y, x + w, y + h, radius);
+                ctx.arcTo(x + w, y + h, x, y + h, radius);
+                ctx.arcTo(x, y + h, x, y, radius);
+                ctx.arcTo(x, y, x + w, y, radius);
+                ctx.closePath();
+            }
+
+            // Scroll & Auto-Pilot State
+            let targetScroll = 0;
+            let currentScroll = 0;
+            let isAutoPilot = false;
+            let lastTime = performance.now();
+
+            function updateScrollTarget() {
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                targetScroll = maxScroll > 0 ? clamp(window.scrollY / maxScroll, 0, 1) : 0;
+            }
+            window.addEventListener('scroll', updateScrollTarget, { passive: true });
+            updateScrollTarget();
+
+            // Stage Navigation Buttons
+            stageBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    isAutoPilot = false;
+                    updateAutoPilotUI();
+                    const jumpP = parseFloat(btn.getAttribute('data-jump'));
+                    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                    window.scrollTo({ top: jumpP * maxScroll, behavior: 'smooth' });
+                });
+            });
+
+            restartBtn.addEventListener('click', () => {
+                isAutoPilot = false;
+                updateAutoPilotUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // Toggle menu cycles stages on mobile
+            document.getElementById('menu-toggle-btn').addEventListener('click', () => {
+                const stages = [0, 0.30, 0.58, 0.84];
+                const nextStage = stages.find(s => s > currentScroll + 0.08) ?? 0;
+                const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                window.scrollTo({ top: nextStage * maxScroll, behavior: 'smooth' });
+            });
+
+            // Auto-Pilot Toggle
+            function updateAutoPilotUI() {
+                if (isAutoPilot) {
+                    autopilotText.textContent = 'Pause Tour';
+                    autopilotBtn.classList.replace('bg-sky-500', 'bg-amber-500');
+                } else {
+                    autopilotText.textContent = 'Auto-Scroll';
+                    autopilotBtn.classList.replace('bg-amber-500', 'bg-sky-500');
+                }
+            }
+
+            autopilotBtn.addEventListener('click', () => {
+                isAutoPilot = !isAutoPilot;
+                if (isAutoPilot && currentScroll >= 0.99) {
+                    window.scrollTo(0, 0);
+                    currentScroll = 0;
+                    targetScroll = 0;
+                }
+                updateAutoPilotUI();
+            });
+
+            // Pause autopilot on manual wheel or touch
+            window.addEventListener('wheel', () => {
+                if (isAutoPilot) {
+                    isAutoPilot = false;
+                    updateAutoPilotUI();
+                }
+            }, { passive: true });
+            window.addEventListener('touchstart', () => {
+                if (isAutoPilot) {
+                    isAutoPilot = false;
+                    updateAutoPilotUI();
+                }
+            }, { passive: true });
+
+            // ============================================================================
+            // DRAWING PRIMITIVES FOR EACH SCENE
+            // ============================================================================
+
+            /**
+             * Draws a detailed side-view ISO shipping container centered at (cx, cy)
+             */
+            function drawSideContainer(ctx, cx, cy, w, h, colorHex, labelText = '', isHeroWhite = false) {
+                ctx.save();
+                ctx.translate(cx - w / 2, cy - h / 2);
+
+                // Base body
+                roundRect(ctx, 0, 0, w, h, 3);
+                ctx.fillStyle = colorHex;
+                ctx.fill();
+
+                // Frame border
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = isHeroWhite ? '#94a3b8' : 'rgba(0,0,0,0.35)';
+                ctx.stroke();
+
+                // Corrugated ribs
+                const ribCount = Math.floor(w / 11);
+                const ribSpacing = (w - 24) / ribCount;
+                for (let i = 0; i <= ribCount; i++) {
+                    const rx = 12 + i * ribSpacing;
+                    ctx.fillStyle = isHeroWhite ? 'rgba(15, 23, 42, 0.08)' : 'rgba(0, 0, 0, 0.18)';
+                    ctx.fillRect(rx, 5, 3, h - 10);
+                    ctx.fillStyle = isHeroWhite ? 'rgba(255, 255, 255, 0.8)' : 'rgba(255, 255, 255, 0.12)';
+                    ctx.fillRect(rx + 3, 5, 2, h - 10);
+                }
+
+                // Corner castings (ISO blocks)
+                const cw = 8, ch = 7;
+                ctx.fillStyle = isHeroWhite ? '#64748b' : 'rgba(0,0,0,0.45)';
+                ctx.fillRect(0, 0, cw, ch);
+                ctx.fillRect(w - cw, 0, cw, ch);
+                ctx.fillRect(0, h - ch, cw, ch);
+                ctx.fillRect(w - cw, h - ch, cw, ch);
+
+                // Technical markings
+                if (labelText) {
+                    ctx.fillStyle = isHeroWhite ? '#334155' : 'rgba(255,255,255,0.85)';
+                    ctx.font = `600 ${Math.max(8, Math.floor(h * 0.16))}px "JetBrains Mono", monospace`;
+                    ctx.fillText(labelText, 16, h * 0.35);
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * Draws the Blue Reach Stacker (Container Crane) + Yard Stack
+             */
+            function drawReachStackerScene(ctx, p, scale, groundY, centerX) {
+                ctx.save();
+                ctx.translate(centerX, groundY);
+                ctx.scale(scale, scale);
+
+                // Phase timings inside 0.00 -> 0.16
+                // 0.00 -> 0.06: Reach stacker lifts container off stack and backs/pivots left
+                // 0.06 -> 0.14: Camera pans down/zooms to truck while spreader lowers container onto trailer
+                const liftProgress = smoothstep(0.0, 0.06, p);
+                const lowerToTruck = smoothstep(0.06, 0.14, p);
+                const yardFade = 1 - smoothstep(0.05, 0.12, p);
+
+                // Ground shadow line
+                if (yardFade > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = yardFade;
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+                    ctx.beginPath();
+                    ctx.ellipse(30, 2, 390, 10, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Right-side stacked yard containers (Grey, Dark Blue, Red)
+                    const stackX = 165;
+                    const cW = 140;
+                    const cH = 56;
+                    // Column 1: 3-high stack (Grey, Blue, Grey)
+                    drawSideContainer(ctx, stackX, -cH * 0.5, cW, cH, '#475569', 'UCRU 204190');
+                    drawSideContainer(ctx, stackX, -cH * 1.5, cW, cH, '#1e3a8a', 'UCRU 991042');
+                    drawSideContainer(ctx, stackX, -cH * 2.5, cW, cH, '#94a3b8', 'UCRU 518230');
+
+                    // Column 2: 2-high Red containers
+                    drawSideContainer(ctx, stackX + cW + 6, -cH * 0.5, cW, cH, '#b91c1c', 'UCRU 773120');
+                    drawSideContainer(ctx, stackX + cW + 6, -cH * 1.5, cW, cH, '#dc2626', 'UCRU 773891');
+                    ctx.restore();
+                }
+
+                // Reach Stacker Vehicle (fades out once container is on the semi-truck)
+                const craneFade = 1 - smoothstep(0.09, 0.15, p);
+                if (craneFade > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = craneFade;
+
+                    const craneDriveX = lerp(-150, -250, liftProgress);
+                    ctx.translate(craneDriveX, 0);
+
+                    // Telescopic Boom Angle & Extension
+                    const boomAngle = lerp(-0.62, -0.45, liftProgress) + lerp(0, 0.25, lowerToTruck);
+                    const boomLen = lerp(285, 240, liftProgress);
+
+                    // Boom Pivot is at rear of reach stacker (-75, -78)
+                    ctx.save();
+                    ctx.translate(-72, -78);
+                    ctx.rotate(boomAngle);
+
+                    // Outer Boom
+                    roundRect(ctx, 0, -14, boomLen * 0.68, 26, 4);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fill();
+
+                    // Inner Telescopic Boom
+                    roundRect(ctx, boomLen * 0.55, -10, boomLen * 0.55, 18, 3);
+                    ctx.fillStyle = '#334155';
+                    ctx.fill();
+
+                    // Hydraulic Cylinder under boom
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 7;
+                    ctx.beginPath();
+                    ctx.moveTo(45, 12);
+                    ctx.lineTo(135, 38);
+                    ctx.stroke();
+
+                    ctx.restore();
+
+                    // Chassis Body (Industrial Sky Blue)
+                    ctx.fillStyle = '#0284c7';
+                    ctx.beginPath();
+                    ctx.moveTo(-105, -28);
+                    ctx.lineTo(105, -28);
+                    ctx.lineTo(118, -52);
+                    ctx.lineTo(50, -68);
+                    ctx.lineTo(-55, -88);
+                    ctx.lineTo(-105, -75);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Counterweight rear block
+                    roundRect(ctx, -112, -68, 36, 42, 6);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fill();
+
+                    // Operator Glass Cabin
+                    roundRect(ctx, -22, -102, 54, 48, 6);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fill();
+                    roundRect(ctx, -17, -97, 44, 34, 4);
+                    ctx.fillStyle = '#bae6fd';
+                    ctx.fill();
+
+                    // Front & Rear Heavy Industrial Tires
+                    const drawCraneWheel = (wx, wy, rad) => {
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, rad, 0, Math.PI * 2);
+                        ctx.fillStyle = '#0f172a';
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, rad * 0.52, 0, Math.PI * 2);
+                        ctx.fillStyle = '#475569';
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, rad * 0.22, 0, Math.PI * 2);
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.fill();
+                    };
+                    drawCraneWheel(-72, -30, 30);
+                    drawCraneWheel(72, -34, 34);
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * Draws the Side-Profile Semi-Truck + Trailer + Container + Top Spreader Claw
+             */
+            function drawSideTruckAndContainer(ctx, cx, groundY, scale, containerLiftY, spreaderLiftY, spreaderAlpha, wheelRotation) {
+                ctx.save();
+                ctx.translate(cx, groundY);
+                ctx.scale(scale, scale);
+
+                // Ground Soft Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 315, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- FLATBED SKELETAL TRAILER ---
+                // Main steel I-beam chassis
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(-285, -36, 445, 10);
+
+                // Rear bumper & tail lights
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-290, -36, 8, 20);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-290, -24, 4, 6);
+
+                // Landing gear legs
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(65, -30, 8, 22);
+                ctx.fillRect(61, -8, 16, 4);
+
+                // Side underrun protection bars
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-135, -24, 175, 3);
+                ctx.fillRect(-135, -18, 175, 3);
+
+                // --- EUROPEAN CAB-OVER PRIME MOVER (DARK CHARCOAL / BLACK) ---
+                ctx.save();
+                ctx.translate(150, 0);
+
+                // Lower tractor chassis skirt
+                roundRect(ctx, -40, -38, 145, 20, 4);
+                ctx.fillStyle = '#18181b';
+                ctx.fill();
+
+                // Fuel tank (metallic)
+                roundRect(ctx, -10, -35, 52, 16, 4);
+                ctx.fillStyle = '#52525b';
+                ctx.fill();
+
+                // Main Cab Body
+                ctx.fillStyle = '#27272a';
+                ctx.beginPath();
+                ctx.moveTo(35, -36);
+                ctx.lineTo(108, -36);
+                ctx.lineTo(108, -96);
+                ctx.lineTo(94, -135);
+                ctx.lineTo(42, -138); // aerodynamic roof spoiler
+                ctx.lineTo(35, -124);
+                ctx.closePath();
+                ctx.fill();
+
+                // Subtle metallic highlight on cab
+                ctx.fillStyle = '#3f3f46';
+                ctx.beginPath();
+                ctx.moveTo(42, -138);
+                ctx.lineTo(94, -135);
+                ctx.lineTo(88, -118);
+                ctx.lineTo(35, -120);
+                ctx.closePath();
+                ctx.fill();
+
+                // Windshield & Side Window
+                ctx.fillStyle = '#bae6fd';
+                ctx.beginPath();
+                ctx.moveTo(64, -92);
+                ctx.lineTo(102, -92);
+                ctx.lineTo(92, -124);
+                ctx.lineTo(64, -124);
+                ctx.closePath();
+                ctx.fill();
+
+                // Side Mirror
+                ctx.fillStyle = '#09090b';
+                roundRect(ctx, 94, -120, 6, 24, 2);
+                ctx.fill();
+
+                // Front Grille & Headlight
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(103, -78, 5, 34);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(104, -48, 4, 8);
+
+                ctx.restore();
+
+                // --- TRUCK & TRAILER WHEELS (6 Axles: 3 Rear Trailer, 2 Drive, 1 Steer) ---
+                const wheelPositions = [-248, -202, -156, 118, 164, 236];
+                wheelPositions.forEach(wx => {
+                    const wy = -20;
+                    const r = 20;
+                    ctx.save();
+                    ctx.translate(wx, wy);
+
+                    // Tire Arch Fender
+                    ctx.fillStyle = '#09090b';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r + 4, Math.PI, 0);
+                    ctx.fill();
+
+                    // Rotating tire + rim
+                    ctx.rotate(wheelRotation);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#18181b';
+                    ctx.fill();
+
+                    // Steel Rim
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+                    ctx.fillStyle = '#d4d4d8';
+                    ctx.fill();
+
+                    // Lug nuts / spokes for clear rotation feedback
+                    ctx.fillStyle = '#3f3f46';
+                    for (let i = 0; i < 6; i++) {
+                        const a = (i * Math.PI) / 3;
+                        ctx.beginPath();
+                        ctx.arc(Math.cos(a) * 6, Math.sin(a) * 6, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                });
+
+                // --- 40FT WHITE CORRUGATED SHIPPING CONTAINER ---
+                const contW = 436;
+                const contH = 96;
+                const contCenterX = -62;
+                const contBaseY = -36 - contH / 2;
+                const currentContY = contBaseY - containerLiftY;
+
+                drawSideContainer(ctx, contCenterX, currentContY, contW, contH, '#f1f5f9', 'UCRU 849201 [45G1]', true);
+
+                // --- SPREADER CLAW (LOWERS CONTAINER & DETACHES) ---
+                if (spreaderAlpha > 0.01) {
+                    ctx.save();
+                    ctx.globalAlpha = spreaderAlpha;
+                    const spY = currentContY - contH / 2 - spreaderLiftY;
+
+                    // Vertical mast attachment
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(contCenterX - 18, spY - 160, 36, 145);
+
+                    // Center rotary block
+                    roundRect(ctx, contCenterX - 34, spY - 26, 68, 18, 4);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fill();
+
+                    // Horizontal Spreader Beam spanning container width
+                    roundRect(ctx, contCenterX - contW / 2 - 4, spY - 12, contW + 8, 12, 3);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fill();
+
+                    // Yellow Twist-lock Safety Indicators at ends
+                    ctx.fillStyle = '#facc15';
+                    ctx.fillRect(contCenterX - contW / 2, spY - 10, 14, 8);
+                    ctx.fillRect(contCenterX + contW / 2 - 14, spY - 10, 14, 8);
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * Draws the Top-Down Bird's Eye Semi-Truck driving along a path
+             */
+            function drawTopDownTruck(ctx, x, y, angleRad, scale) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angleRad);
+                ctx.scale(scale, scale);
+
+                // Drop shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                roundRect(ctx, -110, -24, 210, 52, 6);
+                ctx.fill();
+
+                // 40ft White Container (Top View)
+                roundRect(ctx, -105, -21, 156, 42, 3);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#94a3b8';
+                ctx.stroke();
+
+                // Roof corrugation lines
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+                ctx.lineWidth = 2;
+                for (let rx = -96; rx <= 42; rx += 8) {
+                    ctx.beginPath();
+                    ctx.moveTo(rx, -18);
+                    ctx.lineTo(rx, 18);
+                    ctx.stroke();
+                }
+
+                // Fifth-wheel coupling neck
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(51, -8, 14, 16);
+
+                // Prime Mover Cab (Top View)
+                roundRect(ctx, 60, -19, 38, 38, 5);
+                ctx.fillStyle = '#27272a';
+                ctx.fill();
+
+                // Windshield strip (Top View)
+                roundRect(ctx, 84, -15, 8, 30, 2);
+                ctx.fillStyle = '#bae6fd';
+                ctx.fill();
+
+                // Roof aerodynamic deflector
+                roundRect(ctx, 65, -14, 16, 28, 3);
+                ctx.fillStyle = '#3f3f46';
+                ctx.fill();
+
+                // Headlight beams
+                const grad = ctx.createLinearGradient(98, 0, 145, 0);
+                grad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+                grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(98, -14);
+                ctx.lineTo(145, -28);
+                ctx.lineTo(145, 28);
+                ctx.lineTo(98, 14);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            /**
+             * Evaluates point and tangent angle along the Top-Down Curved Highway
+             */
+            function getHighwayPointAndAngle(t, vw, vh) {
+                // Path consists of a horizontal entry from left, smooth quadratic curve at center, then vertical highway down
+                const startX = -vw * 0.25;
+                const cornerX = vw * 0.5;
+                const startY = vh * 0.34;
+                const endY = vh * 1.45;
+                const turnRadius = Math.min(vw, vh) * 0.24;
+
+                if (t < 0.35) {
+                    // Segment 1: Horizontal right
+                    const u = t / 0.35;
+                    const x = lerp(startX, cornerX - turnRadius, u);
+                    return { x, y: startY, angle: 0 };
+                } else if (t < 0.62) {
+                    // Segment 2: 90-degree smooth curve turning downward
+                    const u = (t - 0.35) / 0.27;
+                    const theta = -Math.PI / 2 + u * (Math.PI / 2);
+                    const cx = cornerX - turnRadius;
+                    const cy = startY + turnRadius;
+                    const x = cx + Math.cos(theta) * turnRadius;
+                    const y = cy + Math.sin(theta) * turnRadius;
+                    const angle = theta + Math.PI / 2;
+                    return { x, y, angle };
+                } else {
+                    // Segment 3: Vertical straight downward
+                    const u = (t - 0.62) / 0.38;
+                    const y = lerp(startY + turnRadius, endY, u);
+                    return { x: cornerX, y, angle: Math.PI / 2 };
+                }
+            }
+
+            /**
+             * Draws the Top-Down Container Ship + Wake Foam + Colorful Container Bays
+             */
+            function drawContainerShipScene(ctx, p, timeSec) {
+                // p is normalized roughly 0.68 -> 1.00
+                const oceanEntry = smoothstep(0.68, 0.76, p);
+                const shipZoomOut = smoothstep(0.76, 1.00, p);
+
+                // 1. Deep Ocean Gradient Background
+                const oceanGrad = ctx.createLinearGradient(0, 0, 0, vh);
+                oceanGrad.addColorStop(0, '#0369a1');
+                oceanGrad.addColorStop(0.5, '#075985');
+                oceanGrad.addColorStop(1, '#0c4a6e');
+                ctx.fillStyle = oceanGrad;
+                ctx.fillRect(0, 0, vw, vh);
+
+                // Animated Ocean Wave Caustics / Texture
+                ctx.save();
+                ctx.strokeStyle = 'rgba(186, 230, 253, 0.12)';
+                ctx.lineWidth = 1.5;
+                const waveScale = lerp(1.0, 0.45, shipZoomOut);
+                const spacing = 48 * waveScale;
+                const offsetY = (timeSec * 28) % spacing;
+
+                for (let y = -spacing; y < vh + spacing; y += spacing) {
+                    ctx.beginPath();
+                    for (let x = 0; x <= vw; x += 40) {
+                        const wy = y + offsetY + Math.sin(x * 0.015 + timeSec * 1.8 + y * 0.02) * 6 * waveScale;
+                        if (x === 0) ctx.moveTo(x, wy);
+                        else ctx.lineTo(x, wy);
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Camera Zoom & Ship Position
+                // At 0.74: closely zoomed on the colorful container bays so the highway aligns with the port pier
+                // By 1.00: zooms way out to an aerial ocean view with the vessel in the center
+                const shipScale = lerp(1.38, 0.24, easeInOutCubic(shipZoomOut));
+                const shipCenterX = vw * 0.5;
+                const shipCenterY = lerp(vh * 0.68, vh * 0.52, smoothstep(0.72, 0.92, p));
+
+                ctx.save();
+                ctx.translate(shipCenterX, shipCenterY);
+                ctx.scale(shipScale, shipScale);
+
+                // --- SHIP TURBULENT WHITE WAKE & FOAM ---
+                // Stern wake trails upward (since ship sails downward / or upward—let's sail downward during loading then cruise)
+                // Actually in the video, the ship is vertical and sails upward/downward with big foam wakes along its sides!
+                for (let i = 0; i < 28; i++) {
+                    const side = i % 2 === 0 ? -1 : 1;
+                    const progressAlongHull = (i / 28);
+                    const wy = lerp(-420, 480, progressAlongHull);
+                    const spread = (145 + progressAlongHull * 95 + Math.sin(timeSec * 3 + i) * 12) * side;
+                    const rad = 18 + progressAlongHull * 32;
+
+                    const foamGrad = ctx.createRadialGradient(spread, wy, 2, spread, wy, rad);
+                    foamGrad.addColorStop(0, 'rgba(240, 249, 255, 0.45)');
+                    foamGrad.addColorStop(1, 'rgba(240, 249, 255, 0)');
+                    ctx.fillStyle = foamGrad;
+                    ctx.beginPath();
+                    ctx.arc(spread, wy, rad, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Bright edge foam along hull sides
+                const hullFoamGrad = ctx.createRadialGradient(0, 20, 90, 0, 20, 240);
+                hullFoamGrad.addColorStop(0, 'rgba(255,255,255,0.5)');
+                hullFoamGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = hullFoamGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 30, 210, 480, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // --- MASSIVE CONTAINER VESSEL HULL ---
+                const hullW = 240;
+                const hullH = 820;
+
+                // Dark Maroon / Red Outer Hull Rim
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                // Pointed Bow at Bottom, Stern at Top (or Bow at Bottom so it sails forward)
+                ctx.moveTo(-hullW / 2, -hullH * 0.45);
+                ctx.lineTo(hullW / 2, -hullH * 0.45);
+                ctx.lineTo(hullW / 2, hullH * 0.32);
+                ctx.quadraticCurveTo(hullW / 2, hullH * 0.48, 0, hullH * 0.54);
+                ctx.quadraticCurveTo(-hullW / 2, hullH * 0.48, -hullW / 2, hullH * 0.32);
+                ctx.closePath();
+                ctx.fill();
+
+                // Inner Steel Deck
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                const deckW = hullW - 18;
+                ctx.moveTo(-deckW / 2, -hullH * 0.43);
+                ctx.lineTo(deckW / 2, -hullH * 0.43);
+                ctx.lineTo(deckW / 2, hullH * 0.31);
+                ctx.quadraticCurveTo(deckW / 2, hullH * 0.45, 0, hullH * 0.51);
+                ctx.quadraticCurveTo(-deckW / 2, hullH * 0.45, -deckW / 2, hullH * 0.31);
+                ctx.closePath();
+                ctx.fill();
+
+                // --- COLORFUL CONTAINER BAYS (RED, SKY BLUE, NAVY, WHITE, AMBER) ---
+                const bayColors = ['#ef4444', '#0284c7', '#1d4ed8', '#f8fafc', '#dc2626', '#0ea5e9', '#f59e0b'];
+                const cols = 6;
+                const colW = 31;
+                const startX = -(cols * colW) / 2;
+                const bayHeights = [-320, -170, -15, 140]; // 4 major bays
+
+                bayHeights.forEach((by, bayIdx) => {
+                    const bayLen = 128;
+                    for (let c = 0; c < cols; c++) {
+                        const colorIdx = (bayIdx * 3 + c) % bayColors.length;
+                        ctx.fillStyle = bayColors[colorIdx];
+                        const cx = startX + c * colW + 1.5;
+                        roundRect(ctx, cx, by, colW - 3, bayLen, 2);
+                        ctx.fill();
+
+                        // Subtle container rib texture
+                        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+                        for (let r = by + 8; r < by + bayLen - 6; r += 10) {
+                            ctx.fillRect(cx + 2, r, colW - 7, 2);
+                        }
+                    }
+
+                    // Steel Walkways / Hatch Bridges between bays
+                    ctx.fillStyle = '#334155';
+                    ctx.fillRect(-deckW / 2 + 4, by + bayLen + 4, deckW - 8, 18);
+                });
+
+                // Bridge Superstructure (White Accommodation Tower)
+                roundRect(ctx, -deckW / 2 + 10, -25, deckW - 20, 36, 4);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fill();
+                roundRect(ctx, -40, -18, 80, 22, 3);
+                ctx.fillStyle = '#0f172a';
+                ctx.fill();
+
+                // Highlight OUR Hero White Container (#UCRU-849201) loaded into Center Slot!
+                const heroBayY = -170;
+                const heroColX = startX + 2 * colW + 1.5;
+                roundRect(ctx, heroColX - 2, heroBayY - 2, colW + 1, 132, 3);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.stroke();
+
+                ctx.restore();
+
+                // --- PORT QUAYWALL & HIGHWAY PIER (Visible during transition 0.68 -> 0.80) ---
+                const pierSlideY = lerp(0, -vh * 0.9, smoothstep(0.73, 0.82, p));
+                if (pierSlideY > -vh * 0.85) {
+                    ctx.save();
+                    ctx.translate(0, pierSlideY);
+
+                    // Concrete Port Apron at top
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.fillRect(0, 0, vw, vh * 0.28);
+                    ctx.fillStyle = '#64748b';
+                    ctx.fillRect(0, vh * 0.28 - 10, vw, 10);
+
+                    // Asphalt Pier Road extending from top edge to the ship
+                    const roadW = Math.min(vw * 0.22, 175);
+                    ctx.fillStyle = '#111827';
+                    ctx.fillRect(vw * 0.5 - roadW / 2, 0, roadW, vh * 0.56);
+
+                    // Pier Gantry Frame
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(vw * 0.5 - roadW * 0.85, vh * 0.52, roadW * 1.7, 22);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(vw * 0.5 - 24, vh * 0.52 + 5, 48, 12);
+
+                    // Truck on Pier unloading container onto the ship
+                    const pierTruckY = lerp(vh * 0.18, vh * 0.44, smoothstep(0.68, 0.75, p));
+                    drawTopDownTruck(ctx, vw * 0.5, pierTruckY, Math.PI / 2, 0.65);
+
+                    ctx.restore();
+                }
+
+                // --- ATMOSPHERIC AERIAL CLOUDS (86% -> 100%) ---
+                const cloudAlpha = smoothstep(0.84, 0.98, p);
+                if (cloudAlpha > 0.01) {
+                    ctx.save();
+                    const clouds = [
+                        { x: vw * 0.18, y: vh * 0.22, r: Math.max(vw, vh) * 0.28 },
+                        { x: vw * 0.82, y: vh * 0.25, r: Math.max(vw, vh) * 0.32 },
+                        { x: vw * 0.15, y: vh * 0.78, r: Math.max(vw, vh) * 0.26 },
+                        { x: vw * 0.85, y: vh * 0.74, r: Math.max(vw, vh) * 0.30 },
+                        { x: vw * 0.50, y: vh * 0.12, r: Math.max(vw, vh) * 0.25 }
+                    ];
+                    clouds.forEach((c, idx) => {
+                        const driftX = Math.sin(timeSec * 0.3 + idx) * 25;
+                        const grad = ctx.createRadialGradient(c.x + driftX, c.y, c.r * 0.1, c.x + driftX, c.y, c.r);
+                        grad.addColorStop(0, `rgba(255, 255, 255, ${0.82 * cloudAlpha})`);
+                        grad.addColorStop(0.55, `rgba(241, 245, 249, ${0.45 * cloudAlpha})`);
+                        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(c.x + driftX, c.y, c.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+            }
+
+            // ============================================================================
+            // MASTER RENDER LOOP
+            // ============================================================================
+            function render(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.1);
+                lastTime = now;
+                const timeSec = now * 0.001;
+
+                // Handle Auto-Pilot progression
+                if (isAutoPilot) {
+                    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+                    targetScroll = clamp(targetScroll + dt * 0.055, 0, 1);
+                    window.scrollTo(0, targetScroll * maxScroll);
+                    if (targetScroll >= 0.999) {
+                        isAutoPilot = false;
+                        updateAutoPilotUI();
+                    }
+                }
+
+                // Smooth damping for buttery 60fps interpolation
+                currentScroll = lerp(currentScroll, targetScroll, 0.1);
+                const p = currentScroll;
+
+                // Clear Canvas
+                ctx.clearRect(0, 0, vw, vh);
+                ctx.fillStyle = '#f4f5f7';
+                ctx.fillRect(0, 0, vw, vh);
+
+                // ====================================================================
+                // PHASE 1 & 2: REACH STACKER YARD + SIDE TRUCK & SERVICES (0.0 -> 0.48)
+                // ====================================================================
+                if (p < 0.50) {
+                    const phaseFadeOut = 1 - smoothstep(0.43, 0.49, p);
+                    ctx.save();
+                    ctx.globalAlpha = phaseFadeOut;
+
+                    // Giant Watermark "OUR SERVICES" in top light section during Services phase
+                    const watermarkAlpha = smoothstep(0.18, 0.25, p) * (1 - smoothstep(0.40, 0.45, p));
+                    if (watermarkAlpha > 0.01) {
+                        ctx.save();
+                        ctx.globalAlpha = watermarkAlpha * 0.055;
+                        ctx.fillStyle = '#0f172a';
+                        ctx.font = `700 ${Math.floor(vw * 0.15)}px "Oswald", sans-serif`;
+                        const wmOffset = lerp(vw * 0.15, -vw * 0.25, invLerp(0.18, 0.45, p));
+                        ctx.fillText('OUR SERVICES', wmOffset, vh * 0.34);
+                        ctx.restore();
+                    }
+
+                    // Ground Line Y Position
+                    // Starts lower during yard lift, settles at 43% viewport height for the dark split section
+                    const truckGroundY = lerp(vh * 0.72, vh * 0.43, smoothstep(0.06, 0.18, p));
+
+                    // Dark Split Section Below the Truck (rises smoothly from bottom between 0.17 and 0.23)
+                    const darkSplitProgress = smoothstep(0.16, 0.22, p);
+                    if (darkSplitProgress > 0.001) {
+                        const splitTopY = lerp(vh, truckGroundY, darkSplitProgress);
+                        ctx.fillStyle = '#141416';
+                        ctx.fillRect(0, splitTopY, vw, vh - splitTopY);
+
+                        // Sleek road surface line
+                        ctx.fillStyle = '#27272a';
+                        ctx.fillRect(0, splitTopY - 2, vw, 4);
+                    }
+
+                    // 1A: Draw Reach Stacker & Container Stack (0.00 -> 0.15)
+                    if (p < 0.16) {
+                        const yardScale = Math.min(vw / 960, vh / 620) * 1.05;
+                        drawReachStackerScene(ctx, p, yardScale, truckGroundY, vw * 0.5);
+                    }
+
+                    // 1B: Draw Side Semi-Truck & Lowering Container
+                    // Truck enters from bottom/left as camera transitions from yard stack to trailer
+                    const truckScale = Math.min(vw / 860, vh / 580) * lerp(1.18, 0.86, smoothstep(0.08, 0.20, p));
+                    const truckEnterY = lerp(vh * 1.25, truckGroundY, smoothstep(0.04, 0.11, p));
+
+                    // Truck drives slightly left-to-right during Services phase, then exits right at 0.42 -> 0.48
+                    const driveOffset = lerp(-vw * 0.04, vw * 0.04, invLerp(0.20, 0.40, p));
+                    const exitRightOffset = easeInOutCubic(invLerp(0.41, 0.48, p)) * vw * 0.85;
+                    const truckCenterX = vw * 0.46 + driveOffset + exitRightOffset;
+
+                    // Container vertical lift above trailer (starts high while held by crane, lands on trailer at p=0.11)
+                    const containerLiftY = lerp(220, 0, smoothstep(0.04, 0.11, p));
+                    // Spreader unhooks and rises away between p=0.11 and p=0.16
+                    const spreaderLiftY = lerp(0, 180, smoothstep(0.11, 0.16, p));
+                    const spreaderAlpha = 1 - smoothstep(0.13, 0.16, p);
+
+                    // Wheel rotation linked to scroll
+                    const wheelRot = p * 85;
+
+                    drawSideTruckAndContainer(
+                        ctx,
+                        truckCenterX,
+                        truckEnterY,
+                        truckScale,
+                        containerLiftY,
+                        spreaderLiftY,
+                        spreaderAlpha,
+                        wheelRot
+                    );
+
+                    ctx.restore();
+                }
+
+                // ====================================================================
+                // PHASE 3: TOP-DOWN CURVED HIGHWAY & MILESTONES (0.44 -> 0.73)
+                // ====================================================================
+                if (p > 0.43 && p < 0.74) {
+                    const hwAlpha = smoothstep(0.44, 0.49, p) * (1 - smoothstep(0.69, 0.74, p));
+                    ctx.save();
+                    ctx.globalAlpha = hwAlpha;
+
+                    // Camera vertical pan along the highway
+                    const camPanY = lerp(0, -vh * 0.35, smoothstep(0.50, 0.68, p));
+                    ctx.translate(0, camPanY);
+
+                    const roadWidth = Math.min(vw * 0.22, 175);
+                    const startX = -vw * 0.1;
+                    const cornerX = vw * 0.5;
+                    const startY = vh * 0.34;
+                    const endY = vh * 1.45;
+                    const turnRadius = Math.min(vw, vh) * 0.24;
+
+                    // Draw Highway Outer Asphalt Border
+                    ctx.lineCap = 'butt';
+                    ctx.lineJoin = 'round';
+                    ctx.strokeStyle = '#cbd5e1';
+                    ctx.lineWidth = roadWidth + 16;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(cornerX - turnRadius, startY);
+                    ctx.quadraticCurveTo(cornerX, startY, cornerX, startY + turnRadius);
+                    ctx.lineTo(cornerX, endY);
+                    ctx.stroke();
+
+                    // Draw Black Asphalt Road
+                    ctx.strokeStyle = '#111827';
+                    ctx.lineWidth = roadWidth;
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(cornerX - turnRadius, startY);
+                    ctx.quadraticCurveTo(cornerX, startY, cornerX, startY + turnRadius);
+                    ctx.lineTo(cornerX, endY);
+                    ctx.stroke();
+
+                    // Draw Subtle Center Lane Divider Line
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([18, 18]);
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(cornerX - turnRadius, startY);
+                    ctx.quadraticCurveTo(cornerX, startY, cornerX, startY + turnRadius);
+                    ctx.lineTo(cornerX, endY);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Compute Truck Position along Highway Curve
+                    const truckT = invLerp(0.45, 0.71, p);
+                    const pose = getHighwayPointAndAngle(truckT, vw, vh);
+                    const topTruckScale = Math.min(vw / 1100, 0.95);
+                    drawTopDownTruck(ctx, pose.x, pose.y, pose.angle, topTruckScale);
+
+                    ctx.restore();
+                }
+
+                // ====================================================================
+                // PHASE 4: PORT TERMINAL & OCEAN CONTAINER SHIP (0.68 -> 1.00)
+                // ====================================================================
+                if (p > 0.68) {
+                    const oceanAlpha = smoothstep(0.68, 0.73, p);
+                    ctx.save();
+                    ctx.globalAlpha = oceanAlpha;
+                    drawContainerShipScene(ctx, p, timeSec);
+                    ctx.restore();
+                }
+
+                // ====================================================================
+                // UPDATE HTML OVERLAYS & HUD TELEMETRY
+                // ====================================================================
+
+                // 1. Hero Overlay
+                const heroAlpha = 1 - smoothstep(0.06, 0.14, p);
+                overlayHero.style.opacity = heroAlpha.toFixed(3);
+                overlayHero.style.transform = `translate3d(0, ${-p * 120}px, 0)`;
+                scrollPrompt.style.opacity = (1 - smoothstep(0.01, 0.05, p)).toFixed(3);
+
+                // 2. Dark Services Split Overlay & Horizontal Card Track
+                const servicesAlpha = smoothstep(0.19, 0.24, p) * (1 - smoothstep(0.41, 0.45, p));
+                overlayServices.style.opacity = servicesAlpha.toFixed(3);
+                overlayServices.style.pointerEvents = servicesAlpha > 0.5 ? 'auto' : 'none';
+
+                // Horizontal scroll of the 4 cards
+                const cardsProgress = invLerp(0.22, 0.42, p);
+                const maxCardsShift = Math.max(0, servicesCardsTrack.scrollWidth - vw + 96);
+                const cardsX = -cardsProgress * maxCardsShift;
+                servicesCardsTrack.style.transform = `translate3d(${cardsX}px, 0, 0)`;
+
+                // 3. Highway Milestones Overlay
+                const highwayTextAlpha = smoothstep(0.51, 0.56, p) * (1 - smoothstep(0.66, 0.70, p));
+                overlayHighway.style.opacity = highwayTextAlpha.toFixed(3);
+                const hwY = lerp(40, -40, invLerp(0.50, 0.70, p));
+                overlayHighway.style.transform = `translate3d(0, ${hwY}px, 0)`;
+
+                // 4. Ocean Ship Partner Overlay
+                const oceanTextAlpha = smoothstep(0.79, 0.85, p);
+                overlayOcean.style.opacity = oceanTextAlpha.toFixed(3);
+                const oceanTextY = lerp(35, 0, smoothstep(0.79, 0.88, p));
+                overlayOcean.style.transform = `translate3d(0, ${oceanTextY}px, 0)`;
+
+                // 5. Progress Bar, Stage Pills & Phase Label
+                const pct = Math.round(p * 100);
+                progressBarFill.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+
+                // Show "Return to Terminal" button near end
+                if (p > 0.85) {
+                    restartBtn.style.opacity = '1';
+                    restartBtn.style.pointerEvents = 'auto';
+                } else {
+                    restartBtn.style.opacity = '0';
+                    restartBtn.style.pointerEvents = 'none';
+                }
+
+                // Update Phase Label & Active Nav Pill
+                let activeIdx = 0;
+                if (p < 0.19) {
+                    hudPhaseLabel.textContent = '01 // TERMINAL LIFT';
+                    activeIdx = 0;
+                } else if (p < 0.45) {
+                    hudPhaseLabel.textContent = '02 // INTEGRATED SERVICES';
+                    activeIdx = 1;
+                } else if (p < 0.70) {
+                    hudPhaseLabel.textContent = '03 // INTERSTATE LINEHAUL';
+                    activeIdx = 2;
+                } else {
+                    hudPhaseLabel.textContent = '04 // OCEAN FREIGHT';
+                    activeIdx = 3;
+                }
+
+                stageBtns.forEach((btn, idx) => {
+                    if (idx === activeIdx) {
+                        btn.classList.add('bg-sky-500', 'text-white');
+                    } else {
+                        btn.classList.remove('bg-sky-500', 'text-white');
+                    }
+                });
+
+                requestAnimationFrame(render);
+            }
+
+            window.onload = function () {
+                resizeCanvas();
+                requestAnimationFrame(render);
+            };
+        })();
+    </script>
+</body>
+</html>
